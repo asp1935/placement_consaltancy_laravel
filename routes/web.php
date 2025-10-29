@@ -106,7 +106,7 @@ Route::middleware('auth:web')->group(function () {
     Route::patch('/admin/students/{id}/update-status', [\App\Http\Controllers\admin\StudentController::class, 'updateStatus'])->name('admin.students.updateStatus');
 
     Route::patch('/admin/students/{studentId}/assign-plan', [\App\Http\Controllers\admin\StudentController::class, 'assignPlan'])->name('admin.students.assignPlan');
-
+    Route::patch('/admin/students/{studentId}/update-password', [\App\Http\Controllers\admin\StudentController::class, 'updatePassword'])->name('admin.students.updatePassword');
 
     ////////////////////////////////////////////////////////////////////////////////////////
     ////////////////////////////////Application Management Routes///////////////////////////////////////
