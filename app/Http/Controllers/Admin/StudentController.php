@@ -9,6 +9,7 @@ use App\Models\Student;
 use App\Models\StudentPlan;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class StudentController extends Controller
 {
@@ -125,5 +126,43 @@ class StudentController extends Controller
             return redirect()->back()->with('error', 'Failed to assign/renew plan: ' . $e->getMessage());
         }
     }
+
+    //    use Illuminate\Http\Request;
+// use Illuminate\Support\Facades\Hash;
+// use Illuminate\Support\Facades\Log;
+// use App\Models\Student;
+
+    public function updatePassword(Request $request, $studentId)
+    {
+        try {
+            // Check if student exists
+            $student = Student::findOrFail($studentId);
+
+            // Validate password input
+            $validatedData = $request->validate([
+                'password' => 'required|string|min:6|confirmed',
+            ]);
+
+            // Update password
+            $student->update([
+                'password' => Hash::make($validatedData['password']),
+            ]);
+
+            return redirect()->back()->with('success', 'Password updated successfully!');
+        } catch (\Illuminate\Validation\ValidationException $e) {
+            // Return validation errors with old input
+            return redirect()->back()
+                ->withErrors($e->validator)
+                ->withInput()
+                ->with('error', 'Password not match.');
+        } catch (\Illuminate\Database\Eloquent\ModelNotFoundException $e) {
+            // Student not found
+            return redirect()->back()->with('error', 'Student not found!');
+        } catch (\Exception $e) {
+            // Catch any unexpected error
+            return redirect()->back()->with('error', 'An unexpected error occurred while updating the password. Please try again.');
+        }
+    }
+
 
 }

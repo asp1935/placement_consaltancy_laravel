@@ -156,6 +156,10 @@
                                         class="text-purple-600 hover:text-purple-900" title="Assign Plan">
                                         <i class="fas fa-crown text-lg"></i>
                                     </button>
+                                    <button onclick="openPasswordModal({{ $student->id }}, '{{ $student->name }}')"
+                                        class="text-orange-600 hover:text-orange-900" title="Update Password">
+                                        <i class="fas fa-key text-lg"></i>
+                                    </button>
                                     <form action="" method="POST" class="inline"
                                         onsubmit="return confirm('Are you sure?');">
                                         @csrf
@@ -234,6 +238,71 @@
         </div>
     </div>
 
+    <!-- Password Update Modal -->
+    <div id="passwordModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center p-4 z-50">
+        <div class="bg-white rounded-lg max-w-md w-full p-6">
+            <div class="flex justify-between items-center mb-4">
+                <h3 class="text-xl font-bold text-gray-800">Update Password</h3>
+                <button onclick="closePasswordModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <form id="passwordForm" method="POST">
+                @csrf
+                @method('PATCH')
+
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600 mb-2">Student: <strong id="passwordStudentName"></strong></p>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-lock mr-2 text-orange-600"></i>New Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="newPassword" name="password" required minlength="6"
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                            placeholder="Enter new password">
+                        <button type="button" onclick="togglePassword('newPassword', 'toggleIconNew')"
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                            <i id="toggleIconNew" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1 new-password-error">Minimum 6 characters</p>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-lock mr-2 text-orange-600"></i>Confirm Password
+                    </label>
+                    <div class="relative">
+                        <input type="password" id="confirmPassword" name="password_confirmation" required minlength="6"
+                            class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-orange-500"
+                            placeholder="Confirm new password">
+                        <button type="button" onclick="togglePassword('confirmPassword', 'toggleIconConfirm')"
+                            class="absolute right-3 top-1/2 transform -translate-y-1/2 text-gray-500 hover:text-gray-700">
+                            <i id="toggleIconConfirm" class="fas fa-eye"></i>
+                        </button>
+                    </div>
+                    <p class="text-xs text-red-500 mt-1 confirm-password-error"></p>
+
+                </div>
+
+                <div class="flex gap-3">
+                    <button type="submit"
+                        class="flex-1 bg-orange-600 hover:bg-orange-700 text-white px-6 py-3 rounded-lg transition">
+                        <i class="fas fa-check mr-2"></i>Update Password
+                    </button>
+                    <button type="button" onclick="closePasswordModal()"
+                        class="flex-1 bg-gray-300 hover:bg-gray-400 text-gray-800 px-6 py-3 rounded-lg transition">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
     <script>
         function openPlanModal(studentId, studentName, currentPlanId) {
             document.getElementById('planModal').classList.remove('hidden');
@@ -245,5 +314,77 @@
         function closePlanModal() {
             document.getElementById('planModal').classList.add('hidden');
         }
+
+        function openPasswordModal(studentId, studentName) {
+            document.getElementById('passwordModal').classList.remove('hidden');
+            document.getElementById('passwordStudentName').textContent = studentName;
+            document.getElementById('passwordForm').action = `/admin/students/${studentId}/update-password`;
+            document.getElementById('newPassword').value = '';
+            document.getElementById('confirmPassword').value = '';
+            clearPasswordErrors();
+        }
+
+        function closePasswordModal() {
+            document.getElementById('passwordModal').classList.add('hidden');
+            clearPasswordErrors();
+        }
+
+        function togglePassword(inputId, iconId) {
+            const input = document.getElementById(inputId);
+            const icon = document.getElementById(iconId);
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.replace('fa-eye', 'fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.replace('fa-eye-slash', 'fa-eye');
+            }
+        }
+
+        function clearPasswordErrors() {
+            document.querySelector('.new-password-error').textContent = '';
+            document.querySelector('.confirm-password-error').textContent = '';
+            document.getElementById('newPassword').classList.remove('border-red-500');
+            document.getElementById('confirmPassword').classList.remove('border-red-500');
+            document.getElementById('newPassword').classList.add('border-gray-300');
+            document.getElementById('confirmPassword').classList.add('border-gray-300');
+        }
+
+        document.getElementById('passwordForm').addEventListener('submit', function(e) {
+            clearPasswordErrors();
+
+            const newPassword = document.getElementById('newPassword');
+            const confirmPassword = document.getElementById('confirmPassword');
+            const newError = document.querySelector('.new-password-error');
+            const confirmError = document.querySelector('.confirm-password-error');
+
+            let valid = true;
+
+            if (newPassword.value.trim().length < 6) {
+                newError.textContent = 'Password must be at least 6 characters long.';
+                newPassword.classList.replace('border-gray-300', 'border-red-500');
+                valid = false;
+            }
+
+            if (newPassword.value.trim() !== confirmPassword.value.trim()) {
+                confirmError.textContent = 'Passwords do not match.';
+                confirmPassword.classList.replace('border-gray-300', 'border-red-500');
+                valid = false;
+            }
+
+            if (!valid) e.preventDefault();
+        });
+
+        document.getElementById('passwordModal').addEventListener('click', function(e) {
+            if (e.target === this) closePasswordModal();
+        });
+        // Close modals when clicking outside
+        document.getElementById('planModal').addEventListener('click', function(e) {
+            if (e.target === this) closePlanModal();
+        });
+
+        // document.getElementById('passwordModal').addEventListener('click', function(e) {
+        //     if (e.target === this) closePasswordModal();
+        // });
     </script>
 @endsection
